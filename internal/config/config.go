@@ -29,7 +29,8 @@ type Config struct {
 }
 
 type Controller struct {
-	Exclude Exclude `yaml:"exclude"`
+	DisableCNPCreation bool    `mapstructure:"disableCNPCreation" yaml:"disableCNPCreation"`
+	Exclude            Exclude `yaml:"exclude"`
 }
 
 type Exclude struct {

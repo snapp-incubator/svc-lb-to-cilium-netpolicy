@@ -29,6 +29,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
+	"github.com/snapp-incubator/svc-lb-to-cilium-netpolicy/internal/config"
 	"github.com/snapp-incubator/svc-lb-to-cilium-netpolicy/internal/consts"
 )
 
@@ -98,13 +99,20 @@ func (re *ReconcilerExtended) manageLogic(ctx context.Context) (*ctrl.Result, er
 
 	re.logger = re.logger.WithValues("namespaceExcluded", shouldExcludeNS)
 
-	logicFuncs = append(logicFuncs, re.findCNPByOwner)
+	if result, err := re.findCNPByOwner(ctx); result != nil || err != nil {
+		return result, err
+	}
 
-	if re.shouldDeleteCNP() || shouldExcludeNS {
+	switch {
+	case re.shouldDeleteCNP() || shouldExcludeNS:
 		logicFuncs = append(logicFuncs,
 			re.handleCNPDelete,
 			re.removeFinalizer)
-	} else {
+	case config.GetConfig().Controller.DisableCNPCreation && !re.isCNPFound():
+		if controllerutil.ContainsFinalizer(re.service, consts.ServiceFinalizerString) {
+			logicFuncs = append(logicFuncs, re.removeFinalizer)
+		}
+	default:
 		logicFuncs = append(logicFuncs,
 			re.handleCNPUpdateOrCreate,
 			re.addFinalizer)

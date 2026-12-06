@@ -44,6 +44,7 @@ controllerManager:
   serviceAccount:
     annotations: {}
 controllerManagerConfig:
+  # To pause creation, add disableCNPCreation: true under controller in conf.
   conf: |-
     controller:
       exclude:

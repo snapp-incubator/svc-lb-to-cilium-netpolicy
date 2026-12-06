@@ -19,6 +19,12 @@ the chart run:
 make helm
 ```
 
+### Pause creation of CiliumNetworkPolicies
+
+Add `disableCNPCreation: true` under `controller` in the operator config. In Helm, this YAML lives in `controllerManagerConfig.conf`. Keep the existing `exclude` settings. The setting defaults to `false`. Restart the operator with an image that supports the setting after updating the config.
+
+With this setting enabled, the operator still updates and cleans up existing policies. If a Service has no policy, the operator skips creation and removes its finalizer if present. A deleted policy stays deleted.
+
 ### Test It Out
 1. Compile the code:
 
