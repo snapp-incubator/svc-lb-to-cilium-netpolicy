@@ -29,15 +29,16 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
+	"github.com/snapp-incubator/svc-lb-to-cilium-netpolicy/internal/config"
 	"github.com/snapp-incubator/svc-lb-to-cilium-netpolicy/internal/consts"
 )
 
 // TODO: reduce rbac verbs as much as possible
-//+kubebuilder:rbac:groups=core,resources=services,verbs=get;list;watch;update
-//+kubebuilder:rbac:groups=core,resources=services/finalizers,verbs=update
-//+kubebuilder:rbac:groups=cilium.io,resources=ciliumnetworkpolicies,verbs=get;list;watch;create;update;delete
-//+kubebuilder:rbac:groups=core,resources=namespaces,verbs=get;list;watch
-//+kubebuilder:rbac:groups=networking.k8s.io,resources=networkpolicies,verbs=get;list;watch
+// +kubebuilder:rbac:groups=core,resources=services,verbs=get;list;watch;update
+// +kubebuilder:rbac:groups=core,resources=services/finalizers,verbs=update
+// +kubebuilder:rbac:groups=cilium.io,resources=ciliumnetworkpolicies,verbs=get;list;watch;create;update;delete
+// +kubebuilder:rbac:groups=core,resources=namespaces,verbs=get;list;watch
+// +kubebuilder:rbac:groups=networking.k8s.io,resources=networkpolicies,verbs=get;list;watch
 
 // Reconcile is part of the main kubernetes reconciliation loop which aims to
 // move the current state of the cluster closer to the desired state.
@@ -98,13 +99,20 @@ func (re *ReconcilerExtended) manageLogic(ctx context.Context) (*ctrl.Result, er
 
 	re.logger = re.logger.WithValues("namespaceExcluded", shouldExcludeNS)
 
-	logicFuncs = append(logicFuncs, re.findCNPByOwner)
+	if result, err := re.findCNPByOwner(ctx); result != nil || err != nil {
+		return result, err
+	}
 
-	if re.shouldDeleteCNP() || shouldExcludeNS {
+	switch {
+	case re.shouldDeleteCNP() || shouldExcludeNS:
 		logicFuncs = append(logicFuncs,
 			re.handleCNPDelete,
 			re.removeFinalizer)
-	} else {
+	case config.GetConfig().Controller.DisableCnpCreation && !re.isCNPFound():
+		if controllerutil.ContainsFinalizer(re.service, consts.ServiceFinalizerString) {
+			logicFuncs = append(logicFuncs, re.removeFinalizer)
+		}
+	default:
 		logicFuncs = append(logicFuncs,
 			re.handleCNPUpdateOrCreate,
 			re.addFinalizer)
