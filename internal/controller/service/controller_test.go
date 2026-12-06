@@ -45,14 +45,14 @@ func TestReconcileWithCNPCreationDisabled(t *testing.T) {
 
 	configPath := filepath.Join(t.TempDir(), "config.yaml")
 	g.Expect(os.WriteFile(configPath, []byte(`controller:
-  disableCNPCreation: true
+  disableCnpCreation: true
   exclude:
     namespaceSelector:
       matchLabels: []
       matchNames: []
 `), 0600)).To(gomega.Succeed())
 	g.Expect(config.InitializeConfig(configPath)).To(gomega.Succeed())
-	g.Expect(config.GetConfig().Controller.DisableCNPCreation).To(gomega.BeTrue())
+	g.Expect(config.GetConfig().Controller.DisableCnpCreation).To(gomega.BeTrue())
 
 	scheme := runtime.NewScheme()
 	g.Expect(corev1.AddToScheme(scheme)).To(gomega.Succeed())

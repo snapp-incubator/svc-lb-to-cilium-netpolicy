@@ -34,11 +34,11 @@ import (
 )
 
 // TODO: reduce rbac verbs as much as possible
-//+kubebuilder:rbac:groups=core,resources=services,verbs=get;list;watch;update
-//+kubebuilder:rbac:groups=core,resources=services/finalizers,verbs=update
-//+kubebuilder:rbac:groups=cilium.io,resources=ciliumnetworkpolicies,verbs=get;list;watch;create;update;delete
-//+kubebuilder:rbac:groups=core,resources=namespaces,verbs=get;list;watch
-//+kubebuilder:rbac:groups=networking.k8s.io,resources=networkpolicies,verbs=get;list;watch
+// +kubebuilder:rbac:groups=core,resources=services,verbs=get;list;watch;update
+// +kubebuilder:rbac:groups=core,resources=services/finalizers,verbs=update
+// +kubebuilder:rbac:groups=cilium.io,resources=ciliumnetworkpolicies,verbs=get;list;watch;create;update;delete
+// +kubebuilder:rbac:groups=core,resources=namespaces,verbs=get;list;watch
+// +kubebuilder:rbac:groups=networking.k8s.io,resources=networkpolicies,verbs=get;list;watch
 
 // Reconcile is part of the main kubernetes reconciliation loop which aims to
 // move the current state of the cluster closer to the desired state.
@@ -108,7 +108,7 @@ func (re *ReconcilerExtended) manageLogic(ctx context.Context) (*ctrl.Result, er
 		logicFuncs = append(logicFuncs,
 			re.handleCNPDelete,
 			re.removeFinalizer)
-	case config.GetConfig().Controller.DisableCNPCreation && !re.isCNPFound():
+	case config.GetConfig().Controller.DisableCnpCreation && !re.isCNPFound():
 		if controllerutil.ContainsFinalizer(re.service, consts.ServiceFinalizerString) {
 			logicFuncs = append(logicFuncs, re.removeFinalizer)
 		}
